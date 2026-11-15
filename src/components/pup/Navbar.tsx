@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Bell, ChevronDown, LogOut, Settings, User } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Settings, User, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   DropdownMenu,
@@ -133,19 +133,38 @@ function NotificationBell({ userId }: { userId: number }) {
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent align="end" className="w-80 p-0 shadow-lg">
+        {/* Header with Mark Read and Clear All */}
         <div className="flex items-center justify-between border-b px-4 py-3">
           <p className="font-bold">Inbox</p>
-          <button
-            className="text-xs font-medium text-brand-red hover:underline"
-            onClick={async () => {
-              await post("/notifications/read-all", { userId }).catch(() => {});
-              load();
-            }}
-          >
-            Mark all read
-          </button>
+          {items.length > 0 && (
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                className="font-medium text-muted-foreground hover:text-foreground transition-colors"
+                onClick={async () => {
+                  await post("/notifications/read-all", { userId }).catch(() => {});
+                  toast.success("All marked as read.");
+                  load();
+                }}
+              >
+                Mark read
+              </button>
+              <span className="text-muted-foreground/40">&bull;</span>
+              <button
+                className="font-medium text-destructive hover:underline transition-colors"
+                onClick={async () => {
+                  await post(`/notifications/clear-all?userId=${userId}`).catch(() => {});
+                  toast.success("Inbox cleared.");
+                  load();
+                }}
+              >
+                Clear all
+              </button>
+            </div>
+          )}
         </div>
+
+        {/* Notification Items List */}
         <div className="max-h-96 overflow-y-auto">
           {items.length === 0 && (
             <p className="px-4 py-8 text-center text-sm text-muted-foreground">
@@ -153,25 +172,41 @@ function NotificationBell({ userId }: { userId: number }) {
             </p>
           )}
           {items.map((n) => (
-            <button
+            <div
               key={n.id}
               onClick={async () => {
                 if (!n.isRead) await post(`/notifications/${n.id}/read`).catch(() => {});
                 load();
               }}
               className={cn(
-                "block w-full border-b border-l-2 px-4 py-3 text-left last:border-b-0 hover:bg-muted/60",
-                n.isRead ? "border-l-transparent" : "border-l-brand-red bg-accent/50",
+                "group relative block w-full border-b border-l-2 px-4 py-3 text-left last:border-b-0 hover:bg-muted/60 cursor-pointer transition-colors",
+                n.isRead ? "border-l-transparent" : "border-l-brand-red bg-accent/40",
               )}
             >
-              <div className="flex justify-between gap-2">
-                <span className="text-sm font-medium">{n.title}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
-                  {n.time?.substring(11, 16)}
-                </span>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-sm font-medium leading-tight">{n.title}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[11px] text-muted-foreground">
+                    {n.time?.substring(11, 16)}
+                  </span>
+                  {/* Delete / Dismiss Individual Notification Button */}
+                  <button
+                    type="button"
+                    className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-destructive group-hover:opacity-100"
+                    title="Delete notification"
+                    aria-label="Delete notification"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      await post(`/notifications/${n.id}/delete`).catch(() => {});
+                      load();
+                    }}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
               </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">{n.message}</p>
-            </button>
+              <p className="mt-1 text-xs text-muted-foreground leading-snug">{n.message}</p>
+            </div>
           ))}
         </div>
       </PopoverContent>
