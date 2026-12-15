@@ -1,6 +1,5 @@
 // Client for the Spring Boot REST API. Base URL is configurable via VITE_API_BASE.
-export const API_BASE: string =
-  (import.meta.env["VITE_API_BASE"] as string | undefined) ?? "http://localhost:8080/api";
+export const API_BASE = "/api";
 
 export type Role = "CLASS_PRESIDENT" | "ADMIN" | "SUPER_ADMIN";
 
