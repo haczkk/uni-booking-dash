@@ -1,4 +1,5 @@
-// Client for the Spring Boot REST API. Base URL is configurable via VITE_API_BASE.
+/* eslint-disable */
+// Client for the Spring Boot REST API.
 export const API_BASE = "/api";
 
 export type Role = "CLASS_PRESIDENT" | "ADMIN" | "SUPER_ADMIN";
@@ -9,6 +10,7 @@ export interface SessionUser {
   email: string;
   role: Role;
   section?: string;
+  token?: string;
 }
 
 export interface Resource {
@@ -43,9 +45,9 @@ export interface Availability {
   resourceName: string;
   resourceType: "ROOM" | "EQUIPMENT";
   totalQuantity: number;
-  usableQuantity?: number; // <-- Add this
-  maintenanceQuantity?: number; // <-- Add this
-  status?: string; // <-- Add this
+  usableQuantity?: number;
+  maintenanceQuantity?: number;
+  status?: string;
   date: string;
   operatingHours: string;
   bookings: Array<{
@@ -113,7 +115,7 @@ export interface AuditLog {
 
 export class ApiError extends Error {}
 
-/** Fetch JSON from the API. Throws ApiError with the server's `error` message on failure. */
+/** Fetch JSON from the API with automatic Bearer Token injection. */
 export async function api<T = any>(
   path: string,
   opts: { method?: string; body?: unknown; query?: Record<string, any> | undefined } = {},
@@ -125,17 +127,42 @@ export async function api<T = any>(
         .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
         .join("&")
     : "";
+
+  const headers: Record<string, string> = {};
+  if (opts.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  // Attach signed Bearer token from sessionStorage if logged in
+  try {
+    const raw = sessionStorage.getItem("pup_user");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.token) {
+        headers["Authorization"] = `Bearer ${parsed.token}`;
+      }
+    }
+  } catch {}
+
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}${qs}`, {
       method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"),
-      headers: opts.body !== undefined ? { "Content-Type": "application/json" } : {},
+      headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : null,
     });
   } catch {
     throw new ApiError("Cannot reach the reservation server. Is it running?");
   }
+
   const data = await res.json().catch(() => ({}));
+
+  // If backend rejects an expired/invalid token or deactivated account
+  if (res.status === 401 && !path.startsWith("/auth/login")) {
+    sessionStorage.removeItem("pup_user");
+    window.dispatchEvent(new Event("pup-unauthorized"));
+  }
+
   if (!res.ok || (data && data.success === false)) {
     throw new ApiError(data?.error || data?.message || `Request failed (${res.status})`);
   }
@@ -165,12 +192,10 @@ export function slotState(av: Availability, start: string, end: string) {
 
   const isRoom = av.resourceType === "ROOM";
 
-  // Calculate actual working units (Total minus units currently in maintenance)
   const workingCapacity =
     av.usableQuantity ?? Math.max(0, av.totalQuantity - (av.maintenanceQuantity ?? 0));
   const left = Math.max(0, workingCapacity - units);
 
-  // Check if item or room is disabled by maintenance
   const isMaint =
     (av.maintenanceQuantity ?? 0) >= av.totalQuantity || av.status === "UNDER_MAINTENANCE";
   const isBooked = isRoom ? conflict !== null || isMaint : left <= 0;

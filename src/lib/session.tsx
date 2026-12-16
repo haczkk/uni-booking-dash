@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import type { SessionUser } from "./api";
+import { API_BASE, type SessionUser } from "./api";
 
 const KEY = "pup_user";
 
@@ -17,14 +17,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(KEY);
-      if (raw) setUser(JSON.parse(raw));
-    } catch {}
-    setReady(true);
-  }, []);
-
   const signOut = () => {
     sessionStorage.removeItem(KEY);
     setUser(null);
@@ -35,30 +27,61 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(u);
   };
 
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        // Only restore session if a valid signed token is present
+        if (parsed && parsed.token) {
+          setUser(parsed);
+        } else {
+          sessionStorage.removeItem(KEY);
+        }
+      }
+    } catch {}
+    setReady(true);
+  }, []);
+
+  // Listen for 401 unauthorized events from api.ts
+  useEffect(() => {
+    const onUnauthorized = () => {
+      signOut();
+      toast.error("Your session has expired or access was revoked. Please sign in again.");
+    };
+    window.addEventListener("pup-unauthorized", onUnauthorized);
+    return () => window.removeEventListener("pup-unauthorized", onUnauthorized);
+  }, []);
+
   // Real-Time Session Status Poller (Every 5 seconds)
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !user?.token) return;
 
     const checkSession = async () => {
       try {
-        const res = await fetch(`http://localhost:8080/api/auth/verify-session?userId=${user.id}`);
-        if (!res.ok) return;
-        const data = await res.json();
+        const res = await fetch(`${API_BASE}/auth/verify-session`, {
+          headers: {
+            Authorization: `Bearer ${user.token}`,
+          },
+        });
 
-        // 1. Account deleted by Super Admin
-        if (!data.exists) {
+        // 401 means token is invalid/expired OR account was deactivated/deleted in backend
+        if (res.status === 401) {
           signOut();
-          toast.error("Your account has been deleted by the Super Administrator.");
-          window.location.reload(); // Force view reset
+          toast.error(
+            "Your session ended or your account was deactivated by the Super Administrator.",
+          );
+          window.location.reload();
           return;
         }
 
-        // 2. Account deactivated by Super Admin
-        if (!data.active) {
+        if (!res.ok) return;
+        const data = await res.json();
+
+        if (!data.exists || !data.active) {
           signOut();
-          toast.error("Your account has been deactivated. Please contact campus administration.");
-          window.location.reload(); // Force view reset
-          return;
+          toast.error("Your account has been deactivated or removed.");
+          window.location.reload();
         }
       } catch (err) {
         // Ignore temporary network disconnects
@@ -67,7 +90,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     const timer = setInterval(checkSession, 5000);
     return () => clearInterval(timer);
-  }, [user?.id]);
+  }, [user?.id, user?.token]);
 
   return (
     <SessionContext.Provider
