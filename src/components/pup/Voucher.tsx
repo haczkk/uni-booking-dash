@@ -90,7 +90,7 @@ export function VoucherDialog({ booking, onClose }: VoucherProps) {
     <html>
       <head>
         <base href="${document.baseURI}">
-        <title>PUP Reservation Slip - #${booking.id}</title>
+        <title>CAMPUSYNC Reservation Slip - #${booking.id}</title>
         ${headStyles}
         <style>
           @page { size: portrait; margin: 12mm; }
@@ -199,7 +199,7 @@ export function VoucherDialog({ booking, onClose }: VoucherProps) {
                         Polytechnic University of the Philippines
                       </h3>
                       <p className="text-[11px] text-amber-300 tracking-[0.15em] uppercase font-semibold mt-0.5">
-                        San Pedro Campus &bull; Reservation Slip
+                        CAMPUSYNC &bull; San Pedro Campus Reservation Slip
                       </p>
                     </div>
                   </div>

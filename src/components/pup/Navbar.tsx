@@ -44,9 +44,14 @@ export function Navbar({
     <header className="sticky top-0 z-40 border-b bg-card">
       <div className="mx-auto flex h-17.5 max-w-7xl items-stretch justify-between gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-stretch gap-2">
-          <div className="flex items-center gap-2 pr-3">
+          <div className="flex shrink-0 items-center gap-2.5 pr-4">
             <Seal className="size-9" />
-            <span className="text-2xl text-primary">Room and Equipment Reservation System</span>
+            <div className="leading-none">
+              <span className="block text-xl font-bold tracking-tight text-primary">CAMPUSYNC</span>
+              <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">
+                PUP San Pedro Campus
+              </span>
+            </div>
           </div>
           <nav className="flex items-stretch overflow-x-auto">
             {tabs.map((t) => (

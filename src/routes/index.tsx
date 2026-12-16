@@ -13,13 +13,16 @@ import { SuperAdminView } from "@/components/pup/SuperAdminView";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "PUP San Pedro · Equipment & Room Reservation" },
+      { title: "CAMPUSYNC · Campus Resource Reservation and Management System" },
       {
         name: "description",
         content:
           "Reserve rooms and equipment at PUP San Pedro Campus with live availability and official pickup vouchers.",
       },
-      { property: "og:title", content: "PUP San Pedro · Equipment & Room Reservation" },
+      {
+        property: "og:title",
+        content: "CAMPUSYNC · Campus Resource Reservation and Management System",
+      },
       {
         property: "og:description",
         content:

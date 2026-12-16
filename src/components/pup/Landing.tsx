@@ -21,10 +21,11 @@ export function Landing({ onRegister }: { onRegister: () => void }) {
       />
       <div className="flex flex-col items-center justify-center bg-card px-6 py-12 text-center">
         <Seal className="size-24" />
-        <h1 className="mt-4 text-3xl font-semibold text-foreground">
-          Room and Equipment Reservation System
-        </h1>
-        <p className="mt-2 text-lg">Sign in to start your session</p>
+        <h1 className="mt-4 text-3xl font-bold tracking-tight text-primary">CAMPUSYNC</h1>
+        <p className="mt-1 text-sm font-semibold text-foreground">
+          Campus Resource Reservation &amp; Management System
+        </p>
+        <p className="mt-2 text-base text-muted-foreground">Sign in to start your session</p>
         <form
           className="mt-5 w-full max-w-md space-y-4"
           onSubmit={async (e) => {
@@ -76,8 +77,8 @@ export function Landing({ onRegister }: { onRegister: () => void }) {
             Register as Class President
           </button>
           <p>
-            <span className="text-brand-red">
-              A Reservation Tool for Rooms and Campus Equipment{" "}
+            <span className="text-sm text-brand-red">
+              Polytechnic University of the Philippines &ndash; San Pedro Campus
             </span>
           </p>
         </div>
