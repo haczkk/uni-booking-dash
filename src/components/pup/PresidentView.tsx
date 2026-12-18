@@ -20,7 +20,6 @@ import { cn } from "@/lib/utils";
 import { DataTable, Panel, StatusBadge, td, UserBanner } from "./shared";
 import { VoucherDialog } from "./Voucher";
 
-const HOURS = Array.from({ length: 15 }, (_, i) => `${String(7 + i).padStart(2, "0")}:00`);
 const sel =
   "h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
@@ -258,20 +257,28 @@ export function PresidentView() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Start</Label>
-                <select className={sel} value={start} onChange={(e) => setStart(e.target.value)}>
-                  {HOURS.slice(0, -1).map((h) => (
-                    <option key={h}>{h}</option>
-                  ))}
-                </select>
+                <Label htmlFor="start-time">Start</Label>
+                <Input
+                  id="start-time"
+                  type="time"
+                  min="07:00"
+                  max="21:00"
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                  required
+                />
               </div>
               <div className="space-y-1.5">
-                <Label>End</Label>
-                <select className={sel} value={end} onChange={(e) => setEnd(e.target.value)}>
-                  {HOURS.slice(1).map((h) => (
-                    <option key={h}>{h}</option>
-                  ))}
-                </select>
+                <Label htmlFor="end-time">End</Label>
+                <Input
+                  id="end-time"
+                  type="time"
+                  min="07:00"
+                  max="21:00"
+                  value={end}
+                  onChange={(e) => setEnd(e.target.value)}
+                  required
+                />
               </div>
             </div>
             <div className="grid grid-cols-[1fr_90px] gap-3">
@@ -360,7 +367,9 @@ export function PresidentView() {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
               {SLOTS.map((s) => {
                 const st = slotState(av, s.start, s.end);
-                const isSelectedRange = start <= s.start && end > s.start;
+                const isSelectedRange = Boolean(start && end && start < s.end && end > s.start);
+                const isMaint = st.conflict?.status === "UNDER_MAINTENANCE";
+
                 return st.booked ? (
                   <div
                     key={s.start}
@@ -369,7 +378,13 @@ export function PresidentView() {
                     <p className="text-sm font-semibold">
                       {s.start}–{s.end}
                     </p>
-                    <p className="mt-1 truncate text-xs">{st.conflict?.professor ?? "Reserved"}</p>
+                    <p className="mt-1 truncate text-xs">
+                      {isMaint
+                        ? (st.conflict?.professor ?? "Maintenance")
+                        : st.conflict
+                          ? `${st.conflict.professor} (${st.conflict.startTime.slice(0, 5)}–${st.conflict.endTime.slice(0, 5)})`
+                          : "Reserved"}
+                    </p>
                   </div>
                 ) : (
                   <div
